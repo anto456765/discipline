@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker de Discipline</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e4e4e4;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .today-section {
+            background: #0f3460;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .today-section h2 {
+            margin-bottom: 20px;
+            color: #667eea;
+            font-size: 1.8em;
+        }
+
+        .date-display {
+            font-size: 1.1em;
+            color: #a8a8a8;
+            margin-bottom: 25px;
+        }
+
+        .tasks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .task-item {
+            background: #1a1a2e;
+            padding: 20px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            border-color: #667eea;
+        }
+
+        .task-item.completed {
+            background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+            border-color: #667eea;
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            margin-right: 15px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .task-label {
+            font-size: 1.1em;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .save-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #0f3460;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            color: #a8a8a8;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: #0f3460;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #667eea;
+            font-size: 1.5em;
+        }
+
+        .task-stats {
+            background: #0f3460;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .task-stats h3 {
+            margin-bottom: 20px;
+            color: #667eea;
+            font-size: 1.5em;
+        }
+
+        .task-stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #1a1a2e;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .task-stat-name {
+            font-size: 1.1em;
+        }
+
+        .task-stat-percentage {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #1a1a2e;
+            border-radius: 10px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .tasks-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-section {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Tracker de Discipline</h1>
+
+        <div class="today-section">
+            <h2>Aujourd'hui</h2>
+            <div class="date-display" id="dateDisplay"></div>
+            
+            <div class="tasks-grid" id="tasksGrid"></div>
+            
+            <button class="save-btn" onclick="saveToday()">💾 Enregistrer la journée</button>
+        </div>
+
+        <div class="stats-section">
+            <div class="stat-card">
+                <h3>Série actuelle</h3>
+                <div class="stat-value" id="currentStreak">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Meilleure série</h3>
+                <div class="stat-value" id="bestStreak">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Jours enregistrés</h3>
+                <div class="stat-value" id="totalDays">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Taux global</h3>
+                <div class="stat-value" id="globalRate">0%</div>
+            </div>
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-container">
+                <h3>📊 Taux de réussite quotidien (30 derniers jours)</h3>
+                <canvas id="globalChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>📈 Évolution par tâche (30 derniers jours)</h3>
+                <canvas id="tasksChart"></canvas>
+            </div>
+        </div>
+
+        <div class="task-stats">
+            <h3>🎯 Statistiques par tâche</h3>
+            <div id="taskStatsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const TASKS = [
+            '100 pompes',
+            'Lire',
+            'Travailler',
+            '<2h30 de temps d\'écran',
+            'Ranger ma chambre',
+            'Méditer'
+        ];
+
+        let currentTasks = {};
+
+        function init() {
+            displayDate();
+            loadTodayData();
+            renderTasks();
+            updateStats();
+            renderCharts();
+        }
+
+        function displayDate() {
+            const today = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('dateDisplay').textContent = today.toLocaleDateString('fr-FR', options);
+        }
+
+        function getTodayKey() {
+            const today = new Date();
+            return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        }
+
+        function loadTodayData() {
+            const data = getAllData();
+            const todayKey = getTodayKey();
+            
+            if (data[todayKey]) {
+                currentTasks = { ...data[todayKey] };
+            } else {
+                TASKS.forEach(task => {
+                    currentTasks[task] = false;
+                });
+            }
+        }
+
+        function renderTasks() {
+            const grid = document.getElementById('tasksGrid');
+            grid.innerHTML = '';
+
+            TASKS.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = `task-item ${currentTasks[task] ? 'completed' : ''}`;
+                taskItem.onclick = () => toggleTask(task);
+
+                taskItem.innerHTML = `
+                    <input type="checkbox" class="task-checkbox" ${currentTasks[task] ? 'checked' : ''} onchange="toggleTask('${task}')">
+                    <span class="task-label">${task}</span>
+                `;
+
+                grid.appendChild(taskItem);
+            });
+        }
+
+        function toggleTask(task) {
+            currentTasks[task] = !currentTasks[task];
+            renderTasks();
+        }
+
+        function saveToday() {
+            const data = getAllData();
+            const todayKey = getTodayKey();
+            data[todayKey] = { ...currentTasks };
+            localStorage.setItem('disciplineTracker', JSON.stringify(data));
+            
+            updateStats();
+            renderCharts();
+            
+            alert('✅ Journée enregistrée avec succès !');
+        }
+
+        function getAllData() {
+            const stored = localStorage.getItem('disciplineTracker');
+            return stored ? JSON.parse(stored) : {};
+        }
+
+        function updateStats() {
+            const data = getAllData();
+            const dates = Object.keys(data).sort();
+            
+            // Total jours
+            document.getElementById('totalDays').textContent = dates.length;
+
+            // Série actuelle
+            let currentStreak = 0;
+            for (let i = dates.length - 1; i >= 0; i--) {
+                const dayData = data[dates[i]];
+                const allCompleted = TASKS.every(task => dayData[task]);
+                if (allCompleted) {
+                    currentStreak++;
+                } else {
+                    break;
+                }
+            }
+            document.getElementById('currentStreak').textContent = currentStreak;
+
+            // Meilleure série
+            let bestStreak = 0;
+            let tempStreak = 0;
+            dates.forEach(date => {
+                const dayData = data[date];
+                const allCompleted = TASKS.every(task => dayData[task]);
+                if (allCompleted) {
+                    tempStreak++;
+                    bestStreak = Math.max(bestStreak, tempStreak);
+                } else {
+                    tempStreak = 0;
+                }
+            });
+            document.getElementById('bestStreak').textContent = bestStreak;
+
+            // Taux global
+            if (dates.length > 0) {
+                let totalTasks = 0;
+                let completedTasks = 0;
+                dates.forEach(date => {
+                    const dayData = data[date];
+                    TASKS.forEach(task => {
+                        totalTasks++;
+                        if (dayData[task]) completedTasks++;
+                    });
+                });
+                const globalRate = Math.round((completedTasks / totalTasks) * 100);
+                document.getElementById('globalRate').textContent = `${globalRate}%`;
+            } else {
+                document.getElementById('globalRate').textContent = '0%';
+            }
+
+            // Stats par tâche
+            renderTaskStats();
+        }
+
+        function renderTaskStats() {
+            const data = getAllData();
+            const dates = Object.keys(data).sort();
+            const container = document.getElementById('taskStatsContainer');
+            container.innerHTML = '';
+
+            TASKS.forEach(task => {
+                let completed = 0;
+                dates.forEach(date => {
+                    if (data[date][task]) completed++;
+                });
+
+                const percentage = dates.length > 0 ? Math.round((completed / dates.length) * 100) : 0;
+
+                const item = document.createElement('div');
+                item.className = 'task-stat-item';
+                item.innerHTML = `
+                    <div>
+                        <div class="task-stat-name">${task}</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                    <div class="task-stat-percentage">${percentage}%</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function renderCharts() {
+            const data = getAllData();
+            const dates = Object.keys(data).sort().slice(-30);
+
+            // Graphique global
+            const globalData = dates.map(date => {
+                const dayData = data[date];
+                const completed = TASKS.filter(task => dayData[task]).length;
+                return Math.round((completed / TASKS.length) * 100);
+            });
+
+            const globalCtx = document.getElementById('globalChart').getContext('2d');
+            if (window.globalChart) window.globalChart.destroy();
+            window.globalChart = new Chart(globalCtx, {
+                type: 'bar',
+                data: {
+                    labels: dates.map(d => d.split('-').slice(1).join('/')),
+                    datasets: [{
+                        label: 'Taux de réussite (%)',
+                        data: globalData,
+                        backgroundColor: 'rgba(102, 126, 234, 0.5)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: '#a8a8a8' },
+                            grid: { color: 'rgba(168, 168, 168, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#a8a8a8' },
+                            grid: { color: 'rgba(168, 168, 168, 0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#e4e4e4' } }
+                    }
+                }
+            });
+
+            // Graphique par tâche
+            const colors = [
+                'rgba(102, 126, 234, 1)',
+                'rgba(118, 75, 162, 1)',
+                'rgba(237, 100, 166, 1)',
+                'rgba(255, 154, 158, 1)',
+                'rgba(250, 208, 196, 1)',
+                'rgba(163, 228, 215, 1)'
+            ];
+
+            const datasets = TASKS.map((task, index) => {
+                return {
+                    label: task,
+                    data: dates.map(date => data[date][task] ? 1 : 0),
+                    borderColor: colors[index],
+                    backgroundColor: colors[index].replace('1)', '0.1)'),
+                    tension: 0.4,
+                    fill: true
+                };
+            });
+
+            const tasksCtx = document.getElementById('tasksChart').getContext('2d');
+            if (window.tasksChart) window.tasksChart.destroy();
+            window.tasksChart = new Chart(tasksCtx, {
+                type: 'line',
+                data: {
+                    labels: dates.map(d => d.split('-').slice(1).join('/')),
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1,
+                            ticks: {
+                                color: '#a8a8a8',
+                                stepSize: 1,
+                                callback: function(value) {
+                                    return value === 1 ? '✓' : '✗';
+                                }
+                            },
+                            grid: { color: 'rgba(168, 168, 168, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#a8a8a8' },
+                            grid: { color: 'rgba(168, 168, 168, 0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#e4e4e4' } }
+                    }
+                }
+            });
+        }
+
+        // Initialisation
+        init();
+    </script>
+</body>
+</html>
